@@ -1,5 +1,15 @@
 <?php
-// A lógica de procurar imagens na pasta foi removida para otimizar o carregamento.
+// Lê os tópicos existentes do ficheiro JSON para popular as sugestões no formulário
+$topics_file = 'topics.json';
+$topics = [];
+if (file_exists($topics_file)) {
+    $json_content = file_get_contents($topics_file);
+    $decoded_topics = json_decode($json_content, true);
+    // Garante que o conteúdo do JSON é um array válido antes de o usar
+    if (json_last_error() === JSON_ERROR_NONE && is_array($decoded_topics)) {
+        $topics = $decoded_topics;
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt">
@@ -7,7 +17,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Upload de Imagem</title>
+    <title>Upload de Imagem com Classificação</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -42,6 +52,7 @@
         .dashboard {
             max-width: 500px;
             width: 90%;
+            padding: 30px;
             border-radius: 20px;
             background: rgba(255, 255, 255, 0.1);
             border: 1px solid rgba(255, 255, 255, 0.3);
@@ -49,7 +60,6 @@
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
             text-align: center;
-            padding: 30px;
         }
 
         h1 {
@@ -64,6 +74,26 @@
             margin-bottom: 25px;
         }
 
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #E0E0E0;
+            font-weight: 500;
+            text-align: left;
+        }
+
+        #topicInput {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(0, 0, 0, 0.2);
+            color: #FFFFFF;
+            font-size: 1em;
+            box-sizing: border-box;
+        }
+
         input[type="file"] {
             display: block;
             margin: 20px auto;
@@ -73,7 +103,7 @@
             border: 1px solid rgba(255, 255, 255, 0.2);
             border-radius: 8px;
             cursor: pointer;
-            width: calc(100% - 22px);
+            width: 100%;
             box-sizing: border-box;
         }
 
@@ -177,7 +207,6 @@
             text-decoration: underline;
         }
 
-        /* Estilo para o link de navegação */
         .navigation-link {
             margin-top: 30px;
             border-top: 1px solid rgba(255, 255, 255, 0.2);
@@ -200,8 +229,17 @@
 <body>
     <div class="dashboard">
         <h1>Upload de Imagem</h1>
-        <p>Envie as suas imagens de forma rápida e segura.</p>
+        <p>Classifique as suas imagens para uma melhor organização.</p>
         <form id="uploadForm" action="api.php" method="post" enctype="multipart/form-data">
+
+            <label for="topicInput">Classificar em:</label>
+            <input list="topics" name="topic" id="topicInput" placeholder="Escolha ou crie um novo tópico..." required>
+            <datalist id="topics">
+                <?php foreach ($topics as $topic): ?>
+                    <option value="<?= htmlspecialchars($topic) ?>">
+                    <?php endforeach; ?>
+            </datalist>
+
             <input type="file" name="imagem" id="fileInput" required accept="image/*">
             <input type="submit" value="Enviar Imagem" id="submitButton">
         </form>
@@ -212,7 +250,6 @@
         </div>
         <div id="status"></div>
 
-        <!-- NOVO: Link para a página de vídeos -->
         <div class="navigation-link">
             <a href="videos.php">Ir para o Upload de Vídeos &rarr;</a>
         </div>
@@ -222,6 +259,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             const uploadForm = document.getElementById('uploadForm');
             const fileInput = document.getElementById('fileInput');
+            const topicInput = document.getElementById('topicInput');
             const submitButton = document.getElementById('submitButton');
             const previewContainer = document.getElementById('preview');
             const progressContainer = document.getElementById('progress-container');
@@ -241,13 +279,16 @@
             uploadForm.addEventListener('submit', (event) => {
                 event.preventDefault();
                 const file = fileInput.files[0];
-                if (!file) {
-                    alert('Por favor, selecione um ficheiro primeiro.');
+                const topic = topicInput.value.trim();
+
+                if (!file || !topic) {
+                    alert('Por favor, selecione um ficheiro e defina um tópico.');
                     return;
                 }
 
                 const formData = new FormData();
                 formData.append('imagem', file);
+                formData.append('topic', topic); // Adiciona o tópico ao envio
 
                 const xhr = new XMLHttpRequest();
 
@@ -267,16 +308,20 @@
                     if (xhr.status === 200) {
                         statusDiv.className = 'status-success';
                         const response = JSON.parse(xhr.responseText);
-                        statusDiv.innerHTML = `imagens/${response.message} <br> <a href="imagens/${response.data.fileName}" target="_blank">Ver a imagem enviada</a>`;
+                        // O link de sucesso agora inclui a pasta do tópico
+                        statusDiv.innerHTML = `${response.message} <br> <a href="imagens/${response.data.folder}/${response.data.fileName}" target="_blank">Ver a imagem enviada</a>`;
+
+                        // Limpa o formulário e recarrega a página para atualizar a lista de tópicos
                         uploadForm.reset();
                         previewContainer.innerHTML = '';
+                        setTimeout(() => window.location.reload(), 1500); // Recarrega após 1.5s
                     } else {
                         statusDiv.className = 'status-error';
                         try {
                             const response = JSON.parse(xhr.responseText);
                             statusDiv.textContent = 'Erro: ' + response.message;
                         } catch (e) {
-                            statusDiv.textContent = 'Erro: Falha no servidor. Verifique o tamanho do ficheiro e as permissões.';
+                            statusDiv.textContent = 'Erro: Falha no servidor.';
                         }
                     }
                 });

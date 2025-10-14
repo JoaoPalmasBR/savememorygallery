@@ -1,0 +1,47 @@
+{
+    "paisagens": {
+        "displayName": "Paisagens",
+        "files": [
+            {
+                "id": "img_675f8a9b3c1d23.12345678",
+                "fileName": "img_675f8a9b3c1d23.12345678.jpg",
+                "path": "imagens/paisagens/img_675f8a9b3c1d23.12345678.jpg",
+                "type": "image",
+                "originalName": "foto_da_praia.jpg",
+                "uploadTimestamp": "2025-10-14T20:30:00Z",
+                "size": 1850345,
+                "dimensions": {
+                    "width": 1920,
+                    "height": 1080
+                }
+            },
+            {
+                "id": "video_675f8b2c4d5e67.98765432",
+                "fileName": "video_675f8b2c4d5e67.98765432.mp4",
+                "path": "videos/paisagens/video_675f8b2c4d5e67.98765432.mp4",
+                "type": "video",
+                "originalName": "drone_nas_montanhas.mp4",
+                "uploadTimestamp": "2025-10-14T20:35:10Z",
+                "size": 25890123
+            }
+        ]
+    },
+    "trabalho": {
+        "displayName": "Trabalho",
+        "files": [
+            {
+                "id": "img_675f8c4d5e6f78.54321678",
+                "fileName": "img_675f8c4d5e6f78.54321678.png",
+                "path": "imagens/trabalho/img_675f8c4d5e6f78.54321678.png",
+                "type": "image",
+                "originalName": "grafico_de_vendas.png",
+                "uploadTimestamp": "2025-10-15T09:10:05Z",
+                "size": 450123,
+                "dimensions": {
+                    "width": 800,
+                    "height": 600
+                }
+            }
+        ]
+    }
+}

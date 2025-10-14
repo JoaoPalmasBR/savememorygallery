@@ -1,8 +1,10 @@
 <?php
 
 /**
- * API para Upload, Redimensionamento e Otimização de Imagens
- * Salva os ficheiros na pasta /imagens/
+ * API para Upload de Imagens com Classificação e Indexação
+ *
+ * Recebe uma imagem e um tópico, guarda o ficheiro numa subpasta
+ * e atualiza os ficheiros de índice JSON (topics.json e media_index.json).
  */
 
 // =================================================================================
@@ -17,7 +19,7 @@ error_reporting(E_ALL);
 // CABECALHOS HTTP E CORS
 // =================================================================================
 header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Headers: Content-Type");
+header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 
 if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
@@ -28,12 +30,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
 // =================================================================================
 // CONFIGURACOES
 // =================================================================================
-// ALTERAÇÃO: Apontar para a nova pasta 'imagens/'
-define('UPLOAD_DIR', __DIR__ . '/imagens/');
+define('UPLOAD_DIR_BASE', __DIR__ . '/imagens/');
 define('MAX_FILE_SIZE', 15 * 1024 * 1024);
 define('MAX_WIDTH', 1920);
 define('IMAGE_QUALITY_JPG', 85);
 define('IMAGE_QUALITY_PNG', 6);
+define('TOPICS_JSON_PATH', __DIR__ . '/topics.json');
+define('MEDIA_INDEX_JSON_PATH', __DIR__ . '/media_index.json');
 
 // =================================================================================
 // FUNCAO DE RESPOSTA PADRONIZADA
@@ -58,62 +61,51 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sendResponse(405, 'Método não permitido.');
 }
 
-// NOVO: Verifica se a pasta de upload existe e, se não, tenta criá-la
-if (!is_dir(UPLOAD_DIR)) {
-    if (!mkdir(UPLOAD_DIR, 0755, true)) {
-        sendResponse(500, 'Falha ao criar a pasta de uploads no servidor.');
+// 1. Validar e Sanitizar o Tópico
+$topicDisplayName = trim($_POST['topic'] ?? 'Geral');
+if (empty($topicDisplayName)) {
+    $topicDisplayName = 'Geral'; // Nome de exibição padrão
+}
+// Sanitiza o nome do tópico para ser usado como chave e nome de pasta
+$topicKey = strtolower($topicDisplayName);
+$topicKey = preg_replace('/[^\p{L}\p{N}\s-]/u', '', $topicKey);
+$topicKey = preg_replace('/\s+/', '-', $topicKey);
+
+// 2. Criar a pasta de tópico se não existir
+$uploadPath = UPLOAD_DIR_BASE . $topicKey . '/';
+if (!is_dir($uploadPath)) {
+    if (!mkdir($uploadPath, 0755, true)) {
+        sendResponse(500, 'Falha ao criar a pasta de tópico no servidor.');
     }
 }
 
-// ... (O resto do seu código permanece exatamente o mesmo) ...
-
-// Lógica para obter dados da imagem (Base64 ou $_FILES)
-$imageData = null;
-$filename = null;
-$mime = null;
-
-$json_input = file_get_contents('php://input');
-$input = json_decode($json_input, true);
-
-if (isset($input['image'])) {
-    // Processar imagem Base64
-    $base64_string = $input['image'];
-    $imageData = base64_decode(preg_replace('#^data:image/\w+;base64,#i', '', $base64_string));
-    $finfo = finfo_open();
-    $mime = finfo_buffer($finfo, $imageData, FILEINFO_MIME_TYPE);
-    finfo_close($finfo);
-
-    $ext = explode('/', $mime)[1] ?? 'jpg';
-    $filename = uniqid('img_', true) . '.' . $ext;
-} elseif (isset($_FILES['imagem']) && $_FILES['imagem']['error'] === UPLOAD_ERR_OK) {
-    // Processar upload de ficheiro tradicional
-    $file = $_FILES['imagem'];
-    $imageData = file_get_contents($file['tmp_name']);
-
-    // Validação de tipo de ficheiro mais segura
-    $finfo = finfo_open(FILEINFO_MIME_TYPE);
-    $mime = finfo_file($finfo, $file['tmp_name']);
-    finfo_close($finfo);
-
-    $filename = uniqid('img_', true) . '.' . pathinfo($file['name'], PATHINFO_EXTENSION);
-} else {
-    sendResponse(400, 'Nenhum arquivo ou dado de imagem foi enviado.');
+// 3. Validar o Upload do Ficheiro
+if (!isset($_FILES['imagem']) || $_FILES['imagem']['error'] !== UPLOAD_ERR_OK) {
+    sendResponse(400, 'Erro no upload da imagem.');
 }
+$file = $_FILES['imagem'];
 
-// Validações de Segurança
-if (strlen($imageData) > MAX_FILE_SIZE) {
-    sendResponse(400, 'O arquivo excede o tamanho máximo permitido.');
+// 4. Validações de Segurança (tamanho e tipo)
+if ($file['size'] > MAX_FILE_SIZE) {
+    sendResponse(400, 'O ficheiro excede o tamanho máximo permitido.');
 }
-
+$finfo = finfo_open(FILEINFO_MIME_TYPE);
+$mime = finfo_file($finfo, $file['tmp_name']);
+finfo_close($finfo);
 $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif'];
 if (!in_array($mime, $allowedMimeTypes)) {
-    sendResponse(400, 'Tipo de arquivo inválido. Apenas JPG, PNG e GIF são aceitos.');
+    sendResponse(400, 'Tipo de ficheiro inválido. Apenas JPG, PNG e GIF são aceites.');
 }
 
-// Processar e Salvar a Imagem
-$destination = UPLOAD_DIR . $filename;
+// 5. Preparar dados do ficheiro
+$extension = pathinfo($file['name'], PATHINFO_EXTENSION);
+$fileId = uniqid('img_', true);
+$fileName = $fileId . '.' . $extension;
+$destination = $uploadPath . $fileName;
+
+// 6. Processar e Salvar a Imagem
 try {
-    $sourceImage = imagecreatefromstring($imageData);
+    $sourceImage = imagecreatefromstring(file_get_contents($file['tmp_name']));
     if ($sourceImage === false) throw new Exception('Dados de imagem inválidos.');
 
     $originalWidth = imagesx($sourceImage);
@@ -146,11 +138,53 @@ try {
     }
     imagedestroy($finalImage);
 
-    if ($success) {
-        sendResponse(200, 'Arquivo enviado e processado com sucesso!', ['fileName' => $filename]);
-    } else {
+    if (!$success) {
         throw new Exception('Erro ao salvar a imagem otimizada.');
     }
 } catch (Exception $e) {
     sendResponse(500, 'Erro interno do servidor: ' . $e->getMessage());
 }
+
+// 7. Atualizar os Ficheiros de Índice JSON (APÓS SUCESSO DO UPLOAD)
+try {
+    // Carregar topics.json
+    $allTopics = file_exists(TOPICS_JSON_PATH) ? json_decode(file_get_contents(TOPICS_JSON_PATH), true) : [];
+    if (!in_array($topicDisplayName, $allTopics)) {
+        $allTopics[] = $topicDisplayName;
+        sort($allTopics);
+        file_put_contents(TOPICS_JSON_PATH, json_encode($allTopics, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
+    }
+
+    // Carregar media_index.json
+    $mediaIndex = file_exists(MEDIA_INDEX_JSON_PATH) ? json_decode(file_get_contents(MEDIA_INDEX_JSON_PATH), true) : [];
+    if (!isset($mediaIndex[$topicKey])) {
+        $mediaIndex[$topicKey] = ['displayName' => $topicDisplayName, 'files' => []];
+    }
+
+    // Criar a nova entrada para a imagem
+    $newImageEntry = [
+        'id' => $fileId,
+        'fileName' => $fileName,
+        'path' => 'imagens/' . $topicKey . '/' . $fileName,
+        'type' => 'image',
+        'originalName' => $file['name'],
+        'uploadTimestamp' => date('c'), // Formato ISO 8601
+        'size' => $file['size'],
+        'dimensions' => ['width' => $originalWidth, 'height' => $originalHeight]
+    ];
+
+    // Adicionar a nova entrada ao início do array (mais recentes primeiro)
+    array_unshift($mediaIndex[$topicKey]['files'], $newImageEntry);
+
+    // Salvar o índice de media atualizado
+    file_put_contents(MEDIA_INDEX_JSON_PATH, json_encode($mediaIndex, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
+} catch (Exception $e) {
+    // Se a indexação falhar, não impede o sucesso do upload, mas regista o erro
+    error_log('Falha ao atualizar os ficheiros JSON: ' . $e->getMessage());
+}
+
+// 8. Enviar Resposta de Sucesso
+sendResponse(200, 'Arquivo enviado e classificado com sucesso!', [
+    'fileName' => $fileName,
+    'folder' => $topicKey
+]);

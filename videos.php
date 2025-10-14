@@ -1,5 +1,15 @@
 <?php
-// A lógica de procurar vídeos na pasta foi removida para otimizar o carregamento.
+// Lê os tópicos existentes do ficheiro JSON para popular as sugestões no formulário
+$topics_file = 'topics.json';
+$topics = [];
+if (file_exists($topics_file)) {
+    $json_content = file_get_contents($topics_file);
+    $decoded_topics = json_decode($json_content, true);
+    // Garante que o conteúdo do JSON é um array válido antes de o usar
+    if (json_last_error() === JSON_ERROR_NONE && is_array($decoded_topics)) {
+        $topics = $decoded_topics;
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt">
@@ -7,14 +17,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Upload de Vídeo</title>
+    <title>Upload de Vídeo com Classificação</title>
     <style>
-        /* Fundo com gradiente animado para o efeito Liquid Glass */
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             line-height: 1.6;
             color: #E0E0E0;
-            /* Texto claro para fundo escuro/gradiente */
             margin: 0;
             padding: 20px;
             display: flex;
@@ -22,7 +30,6 @@
             align-items: center;
             min-height: 100vh;
             overflow: hidden;
-            /* Para não ter scroll se o gradiente for muito grande */
             background: linear-gradient(-45deg, #1C3F60, #3C6E71, #9CCC65, #FFC107);
             background-size: 400% 400%;
             animation: gradientBG 15s ease infinite;
@@ -45,20 +52,13 @@
         .dashboard {
             max-width: 500px;
             width: 90%;
-            /* Responsividade básica */
             padding: 30px;
             border-radius: 20px;
-            /* Bordas mais arredondadas para o efeito */
             background: rgba(255, 255, 255, 0.1);
-            /* Fundo translúcido */
             border: 1px solid rgba(255, 255, 255, 0.3);
-            /* Borda sutil de vidro */
             box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
-            /* Sombra para profundidade */
             backdrop-filter: blur(10px);
-            /* Efeito de vidro borrado */
             -webkit-backdrop-filter: blur(10px);
-            /* Para compatibilidade com Safari */
             text-align: center;
         }
 
@@ -74,6 +74,26 @@
             margin-bottom: 25px;
         }
 
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #E0E0E0;
+            font-weight: 500;
+            text-align: left;
+        }
+
+        #topicInput {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(0, 0, 0, 0.2);
+            color: #FFFFFF;
+            font-size: 1em;
+            box-sizing: border-box;
+        }
+
         input[type="file"] {
             display: block;
             margin: 20px auto;
@@ -83,13 +103,12 @@
             border: 1px solid rgba(255, 255, 255, 0.2);
             border-radius: 8px;
             cursor: pointer;
-            width: calc(100% - 22px);
+            width: 100%;
             box-sizing: border-box;
         }
 
         input[type="file"]::-webkit-file-upload-button {
             background-color: #4CAF50;
-            /* Verde vibrante */
             color: white;
             border: none;
             padding: 8px 15px;
@@ -104,7 +123,6 @@
 
         input[type="submit"] {
             background-color: #4CAF50;
-            /* Verde vibrante */
             color: white;
             padding: 12px 20px;
             border: none;
@@ -155,7 +173,6 @@
             width: 0%;
             height: 100%;
             background: linear-gradient(90deg, #8BC34A, #4CAF50);
-            /* Gradiente para o progresso */
             border-radius: 10px;
             text-align: center;
             line-height: 25px;
@@ -182,7 +199,6 @@
 
         #status a {
             color: #4CAF50;
-            /* Cor do link consistente */
             text-decoration: none;
             font-weight: normal;
         }
@@ -191,7 +207,6 @@
             text-decoration: underline;
         }
 
-        /* Estilo para o link de navegação */
         .navigation-link {
             margin-top: 30px;
             border-top: 1px solid rgba(255, 255, 255, 0.2);
@@ -214,8 +229,17 @@
 <body>
     <div class="dashboard">
         <h1>Upload de Vídeo</h1>
-        <p>Envie os seus vídeos de forma rápida e segura.</p>
+        <p>Classifique os seus vídeos para uma melhor organização.</p>
         <form id="uploadForm" action="apivideo.php" method="post" enctype="multipart/form-data">
+
+            <label for="topicInput">Classificar em:</label>
+            <input list="topics" name="topic" id="topicInput" placeholder="Escolha ou crie um novo tópico..." required>
+            <datalist id="topics">
+                <?php foreach ($topics as $topic): ?>
+                    <option value="<?= htmlspecialchars($topic) ?>">
+                    <?php endforeach; ?>
+            </datalist>
+
             <input type="file" name="video" id="fileInput" required accept="video/*">
             <input type="submit" value="Enviar Vídeo" id="submitButton">
         </form>
@@ -226,7 +250,6 @@
         </div>
         <div id="status"></div>
 
-        <!-- Link para a página de imagens -->
         <div class="navigation-link">
             <a href="index.php">&larr; Voltar para o Upload de Imagens</a>
         </div>
@@ -236,6 +259,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             const uploadForm = document.getElementById('uploadForm');
             const fileInput = document.getElementById('fileInput');
+            const topicInput = document.getElementById('topicInput');
             const submitButton = document.getElementById('submitButton');
             const previewContainer = document.getElementById('preview');
             const progressContainer = document.getElementById('progress-container');
@@ -255,13 +279,16 @@
             uploadForm.addEventListener('submit', (event) => {
                 event.preventDefault();
                 const file = fileInput.files[0];
-                if (!file) {
-                    alert('Por favor, selecione um ficheiro primeiro.');
+                const topic = topicInput.value.trim();
+
+                if (!file || !topic) {
+                    alert('Por favor, selecione um ficheiro e defina um tópico.');
                     return;
                 }
 
                 const formData = new FormData();
                 formData.append('video', file);
+                formData.append('topic', topic);
 
                 const xhr = new XMLHttpRequest();
 
@@ -281,16 +308,18 @@
                     if (xhr.status === 200) {
                         statusDiv.className = 'status-success';
                         const response = JSON.parse(xhr.responseText);
-                        statusDiv.innerHTML = `${response.message} <br> <a href="videos/${response.data.fileName}" target="_blank">Ver o vídeo enviado</a>`;
+                        statusDiv.innerHTML = `${response.message} <br> <a href="videos/${response.data.folder}/${response.data.fileName}" target="_blank">Ver o vídeo enviado</a>`;
+
                         uploadForm.reset();
                         previewContainer.innerHTML = '';
+                        setTimeout(() => window.location.reload(), 1500);
                     } else {
                         statusDiv.className = 'status-error';
                         try {
                             const response = JSON.parse(xhr.responseText);
                             statusDiv.textContent = 'Erro: ' + response.message;
                         } catch (e) {
-                            statusDiv.textContent = 'Erro: Falha no servidor. Verifique o tamanho do ficheiro e as permissões.';
+                            statusDiv.textContent = 'Erro: Falha no servidor.';
                         }
                     }
                 });
