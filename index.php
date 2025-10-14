@@ -1,6 +1,5 @@
 <?php
-// Encontra todos os ficheiros de imagem na pasta atual
-$images = glob("*.{jpg,jpeg,png,gif}", GLOB_BRACE);
+// A lógica de procurar imagens na pasta foi removida para otimizar o carregamento.
 ?>
 <!DOCTYPE html>
 <html lang="pt">
@@ -8,7 +7,7 @@ $images = glob("*.{jpg,jpeg,png,gif}", GLOB_BRACE);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard de Upload</title>
+    <title>Upload de Imagem</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -16,80 +15,115 @@ $images = glob("*.{jpg,jpeg,png,gif}", GLOB_BRACE);
             background-color: #f8f9fa;
             color: #333;
             margin: 0;
-            padding: 20px;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
         }
 
         .dashboard {
-            max-width: 1200px;
-            margin: 0 auto;
+            max-width: 600px;
+            width: 100%;
         }
 
         .upload-container {
-            padding: 25px;
-            border-radius: 8px;
+            padding: 30px;
+            border-radius: 12px;
             background-color: #fff;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
-            margin-bottom: 30px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
         }
 
-        .gallery {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 15px;
-        }
-
-        .gallery-item {
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            overflow: hidden;
-            background-color: #fff;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-        }
-
-        .gallery-item img {
-            width: 100%;
-            height: 200px;
-            object-fit: cover;
-            display: block;
-        }
-
-        .gallery-item p {
-            font-size: 12px;
-            padding: 10px;
-            margin: 0;
-            word-wrap: break-word;
-            background-color: #f8f9fa;
-        }
-
-        h1,
-        h2 {
+        h1 {
             color: #007BFF;
+            text-align: center;
+        }
+
+        p {
+            text-align: center;
+            color: #666;
         }
 
         input[type="file"] {
             display: block;
-            margin: 15px 0;
+            margin: 20px auto;
         }
 
         input[type="submit"] {
             background-color: #007BFF;
             color: white;
-            padding: 10px 15px;
+            padding: 12px 20px;
             border: none;
-            border-radius: 5px;
+            border-radius: 8px;
             cursor: pointer;
             font-size: 16px;
+            width: 100%;
         }
 
         input[type="submit"]:hover {
             background-color: #0056b3;
         }
 
-        .no-images {
+        input[type="submit"]:disabled {
+            background-color: #aaa;
+            cursor: not-allowed;
+        }
+
+        /* Estilos para a pré-visualização e progresso */
+        #preview {
+            margin-top: 20px;
             text-align: center;
-            padding: 50px;
-            background-color: #fff;
+        }
+
+        #preview img {
+            max-width: 100%;
+            max-height: 250px;
             border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        #progress-container {
+            width: 100%;
+            background-color: #e9ecef;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 24px;
+            background-color: #007BFF;
+            border-radius: 8px;
+            text-align: center;
+            line-height: 24px;
+            color: white;
+            font-size: 12px;
+            transition: width 0.3s ease-in-out;
+        }
+
+        #status {
+            margin-top: 15px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .status-success {
+            color: #28a745;
+        }
+
+        .status-error {
+            color: #dc3545;
+        }
+
+        #status a {
+            color: #007BFF;
+            text-decoration: none;
+        }
+
+        #status a:hover {
+            text-decoration: underline;
         }
     </style>
 </head>
@@ -97,28 +131,99 @@ $images = glob("*.{jpg,jpeg,png,gif}", GLOB_BRACE);
 <body>
     <div class="dashboard">
         <div class="upload-container">
-            <h1>Dashboard de Upload</h1>
-            <p>Selecione uma imagem para enviar para o servidor.</p>
-            <form action="api.php" method="post" enctype="multipart/form-data">
-                <input type="file" name="imagem" id="fileToUpload" required accept="image/*">
-                <input type="submit" value="Enviar Imagem" name="submit">
+            <h1>Upload de Imagem</h1>
+            <p>Selecione uma imagem para enviar.</p>
+            <form id="uploadForm" action="api.php" method="post" enctype="multipart/form-data">
+                <input type="file" name="imagem" id="fileInput" required accept="image/*">
+                <input type="submit" value="Enviar Imagem" id="submitButton">
             </form>
-        </div>
 
-        <h2>Imagens Enviadas</h2>
-        <div class="gallery">
-            <?php if (count($images) > 0): ?>
-                <?php foreach ($images as $image): ?>
-                    <div class="gallery-item">
-                        <img src="<?= htmlspecialchars($image) ?>" alt="<?= htmlspecialchars($image) ?>">
-                        <p><?= htmlspecialchars($image) ?></p>
-                    </div>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <p class="no-images">Nenhuma imagem foi encontrada.</p>
-            <?php endif; ?>
+            <div id="preview"></div>
+            <div id="progress-container">
+                <div id="progress-bar">0%</div>
+            </div>
+            <div id="status"></div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const uploadForm = document.getElementById('uploadForm');
+            const fileInput = document.getElementById('fileInput');
+            const submitButton = document.getElementById('submitButton');
+            const previewContainer = document.getElementById('preview');
+            const progressContainer = document.getElementById('progress-container');
+            const progressBar = document.getElementById('progress-bar');
+            const statusDiv = document.getElementById('status');
+
+            fileInput.addEventListener('change', () => {
+                const file = fileInput.files[0];
+                if (file) {
+                    const previewUrl = URL.createObjectURL(file);
+                    previewContainer.innerHTML = `<p>Pré-visualização:</p><img src="${previewUrl}" alt="Pré-visualização">`;
+                } else {
+                    previewContainer.innerHTML = '';
+                }
+            });
+
+            uploadForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const file = fileInput.files[0];
+                if (!file) {
+                    alert('Por favor, selecione um ficheiro primeiro.');
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('imagem', file);
+
+                const xhr = new XMLHttpRequest();
+
+                xhr.upload.addEventListener('progress', (e) => {
+                    if (e.lengthComputable) {
+                        const percentComplete = Math.round((e.loaded / e.total) * 100);
+                        progressContainer.style.display = 'block';
+                        progressBar.style.width = percentComplete + '%';
+                        progressBar.textContent = percentComplete + '%';
+                    }
+                });
+
+                xhr.addEventListener('load', () => {
+                    submitButton.disabled = false;
+                    progressBar.textContent = 'Concluído!';
+
+                    if (xhr.status === 200) {
+                        statusDiv.className = 'status-success';
+                        const response = JSON.parse(xhr.responseText);
+                        // Exibe uma mensagem de sucesso com um link para a imagem
+                        statusDiv.innerHTML = `${response.message} <br> <a href="${response.data.fileName}" target="_blank">Ver a imagem enviada</a>`;
+                        uploadForm.reset();
+                        previewContainer.innerHTML = '';
+                    } else {
+                        statusDiv.className = 'status-error';
+                        try {
+                            const response = JSON.parse(xhr.responseText);
+                            statusDiv.textContent = 'Erro: ' + response.message;
+                        } catch (e) {
+                            statusDiv.textContent = 'Erro: Falha no servidor. Verifique o tamanho do ficheiro e as permissões.';
+                        }
+                    }
+                });
+
+                xhr.addEventListener('error', () => {
+                    statusDiv.className = 'status-error';
+                    statusDiv.textContent = 'Erro de rede. Não foi possível completar o upload.';
+                    submitButton.disabled = false;
+                });
+
+                xhr.open('POST', uploadForm.action, true);
+                statusDiv.textContent = '';
+                submitButton.disabled = true;
+                xhr.send(formData);
+            });
+        });
+    </script>
+
 </body>
 
 </html>
