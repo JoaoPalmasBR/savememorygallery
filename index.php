@@ -267,7 +267,7 @@
                     if (xhr.status === 200) {
                         statusDiv.className = 'status-success';
                         const response = JSON.parse(xhr.responseText);
-                        statusDiv.innerHTML = `${response.message} <br> <a href="${response.data.fileName}" target="_blank">Ver a imagem enviada</a>`;
+                        statusDiv.innerHTML = `imagens/${response.message} <br> <a href="imagens/${response.data.fileName}" target="_blank">Ver a imagem enviada</a>`;
                         uploadForm.reset();
                         previewContainer.innerHTML = '';
                     } else {
