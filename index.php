@@ -12,137 +12,209 @@
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             line-height: 1.6;
-            background-color: #f8f9fa;
-            color: #333;
+            color: #E0E0E0;
             margin: 0;
-            padding: 0;
+            padding: 20px;
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(-45deg, #EE7752, #E73C7E, #23A6D5, #23D5AB);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
         }
 
         .dashboard {
-            max-width: 600px;
-            width: 100%;
-        }
-
-        .upload-container {
+            max-width: 500px;
+            width: 90%;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            text-align: center;
             padding: 30px;
-            border-radius: 12px;
-            background-color: #fff;
-            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
         }
 
         h1 {
-            color: #007BFF;
-            text-align: center;
+            color: #FFFFFF;
+            font-size: 2.2em;
+            margin-bottom: 15px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
         }
 
         p {
-            text-align: center;
-            color: #666;
+            color: #CFD8DC;
+            margin-bottom: 25px;
         }
 
         input[type="file"] {
             display: block;
             margin: 20px auto;
+            color: #E0E0E0;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            cursor: pointer;
+            width: calc(100% - 22px);
+            box-sizing: border-box;
+        }
+
+        input[type="file"]::-webkit-file-upload-button {
+            background-color: #00BFFF;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        input[type="file"]::-webkit-file-upload-button:hover {
+            background-color: #009ACD;
         }
 
         input[type="submit"] {
-            background-color: #007BFF;
+            background-color: #00BFFF;
             color: white;
             padding: 12px 20px;
             border: none;
             border-radius: 8px;
             cursor: pointer;
-            font-size: 16px;
+            font-size: 1.1em;
             width: 100%;
+            margin-top: 15px;
+            transition: background-color 0.3s ease, transform 0.2s ease;
         }
 
         input[type="submit"]:hover {
-            background-color: #0056b3;
+            background-color: #009ACD;
+            transform: translateY(-2px);
         }
 
         input[type="submit"]:disabled {
-            background-color: #aaa;
+            background-color: rgba(170, 170, 170, 0.5);
             cursor: not-allowed;
+            transform: translateY(0);
         }
 
-        /* Estilos para a pré-visualização e progresso */
         #preview {
-            margin-top: 20px;
-            text-align: center;
+            margin-top: 30px;
         }
 
         #preview img {
             max-width: 100%;
             max-height: 250px;
-            border-radius: 8px;
-            border: 1px solid #ddd;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
         }
 
         #progress-container {
             width: 100%;
-            background-color: #e9ecef;
-            border-radius: 8px;
-            margin-top: 15px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-top: 25px;
+            height: 25px;
             display: none;
             overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
         }
 
         #progress-bar {
             width: 0%;
-            height: 24px;
-            background-color: #007BFF;
-            border-radius: 8px;
+            height: 100%;
+            background: linear-gradient(90deg, #6DD5ED, #2193B0);
+            border-radius: 10px;
             text-align: center;
-            line-height: 24px;
+            line-height: 25px;
             color: white;
-            font-size: 12px;
+            font-size: 0.9em;
             transition: width 0.3s ease-in-out;
+            box-shadow: 0 0 5px rgba(0, 191, 255, 0.5);
         }
 
         #status {
-            margin-top: 15px;
+            margin-top: 20px;
             font-weight: bold;
-            text-align: center;
+            font-size: 1.1em;
+            color: #E0E0E0;
         }
 
         .status-success {
-            color: #28a745;
+            color: #8BC34A;
         }
 
         .status-error {
-            color: #dc3545;
+            color: #EF5350;
         }
 
         #status a {
-            color: #007BFF;
+            color: #00BFFF;
             text-decoration: none;
+            font-weight: normal;
         }
 
         #status a:hover {
             text-decoration: underline;
+        }
+
+        /* Estilo para o link de navegação */
+        .navigation-link {
+            margin-top: 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            padding-top: 20px;
+        }
+
+        .navigation-link a {
+            color: #E0E0E0;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .navigation-link a:hover {
+            color: #FFFFFF;
         }
     </style>
 </head>
 
 <body>
     <div class="dashboard">
-        <div class="upload-container">
-            <h1>Upload de Imagem</h1>
-            <p>Selecione uma imagem para enviar.</p>
-            <form id="uploadForm" action="api.php" method="post" enctype="multipart/form-data">
-                <input type="file" name="imagem" id="fileInput" required accept="image/*">
-                <input type="submit" value="Enviar Imagem" id="submitButton">
-            </form>
+        <h1>Upload de Imagem</h1>
+        <p>Envie as suas imagens de forma rápida e segura.</p>
+        <form id="uploadForm" action="api.php" method="post" enctype="multipart/form-data">
+            <input type="file" name="imagem" id="fileInput" required accept="image/*">
+            <input type="submit" value="Enviar Imagem" id="submitButton">
+        </form>
 
-            <div id="preview"></div>
-            <div id="progress-container">
-                <div id="progress-bar">0%</div>
-            </div>
-            <div id="status"></div>
+        <div id="preview"></div>
+        <div id="progress-container">
+            <div id="progress-bar">0%</div>
+        </div>
+        <div id="status"></div>
+
+        <!-- NOVO: Link para a página de vídeos -->
+        <div class="navigation-link">
+            <a href="videos.php">Ir para o Upload de Vídeos &rarr;</a>
         </div>
     </div>
 
@@ -160,7 +232,7 @@
                 const file = fileInput.files[0];
                 if (file) {
                     const previewUrl = URL.createObjectURL(file);
-                    previewContainer.innerHTML = `<p>Pré-visualização:</p><img src="${previewUrl}" alt="Pré-visualização">`;
+                    previewContainer.innerHTML = `<p style="color: #B0BEC5;">Pré-visualização:</p><img src="${previewUrl}" alt="Pré-visualização">`;
                 } else {
                     previewContainer.innerHTML = '';
                 }
@@ -195,7 +267,6 @@
                     if (xhr.status === 200) {
                         statusDiv.className = 'status-success';
                         const response = JSON.parse(xhr.responseText);
-                        // Exibe uma mensagem de sucesso com um link para a imagem
                         statusDiv.innerHTML = `${response.message} <br> <a href="${response.data.fileName}" target="_blank">Ver a imagem enviada</a>`;
                         uploadForm.reset();
                         previewContainer.innerHTML = '';
